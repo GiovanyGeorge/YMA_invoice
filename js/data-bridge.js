@@ -13,6 +13,7 @@ import * as ProductsSvc from './services/products.service.js';
 import * as SitesSvc from './services/sites.service.js';
 import * as InvoicesSvc from './services/invoices.service.js';
 import * as ReportsSvc from './services/reports.service.js';
+import { getSupabase } from './services/supabase.js';
 import { getCurrentRole } from './auth-ui.js';
 
 const _cache = {
@@ -174,6 +175,17 @@ export const dataBridge = {
 
   async fetchFinancialReport(filters) {
     return await ReportsSvc.fetchFinancialReport(filters);
+  },
+
+  async clearAllBusinessData() {
+    if (getCurrentRole() !== 'admin') {
+      throw new Error('صلاحية المسؤول مطلوبة لمسح البيانات.');
+    }
+    const sb = getSupabase();
+    const { data, error } = await sb.rpc('admin_clear_all_data');
+    if (error) throw new Error(error.message || 'تعذر مسح البيانات من قاعدة البيانات.');
+    await refreshAll(getCurrentRole());
+    return data;
   }
 };
 

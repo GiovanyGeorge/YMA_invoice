@@ -1,0 +1,261 @@
+/* ═══════════════════════════════════════════════════════════════════
+   YMA — Login Screen & Auth Splash Styles
+   Preserves the existing navy + orange brand identity.
+   Arabic RTL-compatible, responsive desktop & mobile.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ─── Splash / Loading ────────────────────────────────────────────── */
+.yma-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #082D50 0%, #061F3B 100%);
+  color: #E2E8F0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Cairo", "Tahoma", "Arial", sans-serif;
+}
+
+.yma-splash-content {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  direction: rtl;
+}
+
+.yma-splash-spinner {
+  width: 36px !important;
+  height: 36px !important;
+  margin: 0 auto 16px;
+}
+
+/* ─── Login Screen ────────────────────────────────────────────────── */
+.yma-login-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #082D50 0%, #061F3B 100%);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Cairo", "Tahoma", "Arial", sans-serif;
+  direction: rtl;
+  padding: 20px;
+}
+
+.yma-login-card {
+  width: 100%;
+  max-width: 400px;
+  background: #FFFFFF;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  padding: 40px 32px 32px;
+  text-align: center;
+  animation: yma-login-fadein 0.3s ease-out;
+}
+
+@keyframes yma-login-fadein {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Logo */
+.yma-login-logo {
+  margin-bottom: 18px;
+}
+
+.yma-login-logo-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1.5px solid #E2E8F0;
+  box-shadow: 0 4px 16px rgba(8, 45, 80, 0.12);
+}
+
+.yma-login-logo-img {
+  height: 54px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+/* Titles */
+.yma-login-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #082D50;
+  margin-bottom: 4px;
+  letter-spacing: 0.3px;
+  direction: ltr;
+}
+
+.yma-login-subtitle {
+  font-size: 14px;
+  color: #64748B;
+  margin-bottom: 28px;
+  font-weight: 600;
+}
+
+/* Form Fields */
+.yma-login-field {
+  margin-bottom: 18px;
+  text-align: right;
+}
+
+.yma-login-field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 6px;
+}
+
+.yma-login-field input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  font-size: 14px;
+  color: #0F172A;
+  background: #F8FAFC;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  direction: ltr;
+  text-align: left;
+  outline: none;
+}
+
+.yma-login-field input::placeholder {
+  color: #94A3B8;
+}
+
+.yma-login-field input:focus {
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+  background: #FFFFFF;
+}
+
+/* Password wrapper */
+.yma-login-password-wrap {
+  position: relative;
+}
+
+.yma-login-password-wrap input {
+  padding-left: 40px; /* LTR — space for the toggle icon */
+}
+
+.yma-login-toggle-pw {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  color: #94A3B8;
+  transition: color 0.2s;
+  line-height: 0;
+}
+
+.yma-login-toggle-pw:hover {
+  color: #475569;
+}
+
+/* Error */
+.yma-login-error {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #DC2626;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  text-align: right;
+}
+
+/* Submit Button */
+.yma-login-btn {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #F59E0B, #E88416);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.yma-login-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
+}
+
+.yma-login-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.yma-login-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Spinner */
+.yma-login-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #FFFFFF;
+  border-radius: 50%;
+  animation: yma-spin 0.6s linear infinite;
+}
+
+@keyframes yma-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Footer */
+.yma-login-footer {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #E2E8F0;
+}
+
+.yma-login-footer p {
+  font-size: 11px;
+  color: #94A3B8;
+  direction: ltr;
+}
+
+/* ─── Responsive ──────────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .yma-login-card {
+    padding: 32px 20px 24px;
+    border-radius: 12px;
+  }
+
+  .yma-login-logo-circle {
+    width: 60px;
+    height: 60px;
+  }
+
+  .yma-login-logo-circle svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .yma-login-title {
+    font-size: 17px;
+  }
+}

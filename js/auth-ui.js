@@ -10,6 +10,7 @@
 
 import { initSupabase } from './services/supabase.js';
 import * as Auth from './services/auth.service.js';
+import { refreshAll, clearCache } from './data-bridge.js';
 
 // ─── Constants ───────────────────────────────────────────────────────
 const ROLE_COMPANY = 'company';
@@ -69,6 +70,7 @@ export async function initAuth() {
     if (event === 'SIGNED_OUT' || !session) {
       _currentProfile = null;
       _appBooted = false;
+      clearCache();
       _showLogin();
       return;
     }
@@ -317,6 +319,14 @@ async function _handleAuthenticated() {
       }
 
       _hideLogin();
+      _showSplash();
+      try {
+        await refreshAll(_currentProfile.role);
+      } catch (dataErr) {
+        _showFatalError(dataErr.message || 'تعذر تحميل بيانات النظام من قاعدة البيانات.');
+        return;
+      }
+
       _hideSplash();
       _applyRoleVisibility(_currentProfile.role);
       _injectUserInfo(_currentProfile);
@@ -352,7 +362,19 @@ function _applyRoleVisibility(role) {
   });
 }
 
-// ─── Inject user info into header ────────────────────────────────────
+// ─── Inject user info & visible Sign Out button ─────────────────────
+
+async function _performSignOut() {
+  try {
+    await Auth.signOut();
+  } catch (e) {
+    // signOut listener will handle UI
+  }
+  _currentProfile = null;
+  _appBooted = false;
+  clearCache();
+  _showLogin();
+}
 
 function _injectUserInfo(profile) {
   const headerActions = document.querySelector('.header-actions');
@@ -368,31 +390,44 @@ function _injectUserInfo(profile) {
 
   const wrap = document.createElement('div');
   wrap.id = 'yma-user-info';
-  wrap.style.cssText = 'display:flex;align-items:center;gap:10px;';
+  wrap.className = 'yma-user-info';
 
   const roleBadge = profile.role === ROLE_ADMIN ? 'مسؤول' : 'الشركة';
   const badgeColor = profile.role === ROLE_ADMIN ? '#F59E0B' : '#10B981';
 
   wrap.innerHTML = `
-    <span style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.1);padding:4px 10px;border-radius:20px;font-size:12px;color:#E2E8F0;">
-      <span style="width:8px;height:8px;border-radius:50%;background:${badgeColor};display:inline-block"></span>
-      ${profile.full_name || roleBadge}
+    <span class="yma-user-chip">
+      <span class="yma-user-dot" style="background:${badgeColor}"></span>
+      <span class="yma-user-name">${profile.full_name || roleBadge}</span>
+      <span class="yma-user-role">(${roleBadge})</span>
     </span>
-    <button id="yma-logout-btn" style="background:none;border:1px solid rgba(255,255,255,0.2);color:#E2E8F0;padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer;font-family:inherit" title="تسجيل الخروج">
-      خروج
+    <button id="yma-logout-btn" type="button" class="yma-logout-btn" title="تسجيل الخروج">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+        <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+      </svg>
+      <span>تسجيل الخروج</span>
     </button>
   `;
 
   headerActions.prepend(wrap);
+  document.getElementById('yma-logout-btn').addEventListener('click', _performSignOut);
 
-  document.getElementById('yma-logout-btn').addEventListener('click', async () => {
-    try {
-      await Auth.signOut();
-    } catch (e) {
-      // signOut listener will handle UI
-    }
-    _currentProfile = null;
-    _appBooted = false;
-    _showLogin();
-  });
+  // Also ensure a visible Sign Out button in the sidebar footer
+  const sidebarFooter = document.querySelector('.sidebar-footer');
+  if (sidebarFooter) {
+    const existingSideBtn = document.getElementById('yma-sidebar-logout-btn');
+    if (existingSideBtn) existingSideBtn.remove();
+    const sideBtn = document.createElement('button');
+    sideBtn.id = 'yma-sidebar-logout-btn';
+    sideBtn.type = 'button';
+    sideBtn.className = 'yma-sidebar-logout-btn';
+    sideBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+        <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+      </svg>
+      <span>تسجيل الخروج</span>
+    `;
+    sideBtn.addEventListener('click', _performSignOut);
+    sidebarFooter.appendChild(sideBtn);
+  }
 }

@@ -259,3 +259,95 @@
     font-size: 17px;
   }
 }
+
+/* ─── Header User Info & Visible Sign Out Button ──────────────────── */
+.yma-user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.yma-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #F1F5F9;
+  color: #082D50;
+  border: 1px solid #E2E8F0;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.yma-user-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.yma-user-role {
+  color: #64748B;
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.yma-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #FEF2F2;
+  color: #DC2626;
+  border: 1px solid #FECACA;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.yma-logout-btn:hover {
+  background: #FEE2E2;
+  border-color: #FCA5A5;
+}
+
+.yma-sidebar-logout-btn {
+  margin-top: 10px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(220, 38, 38, 0.15);
+  color: #FCA5A5;
+  border: 1px solid rgba(252, 165, 165, 0.3);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.yma-sidebar-logout-btn:hover {
+  background: rgba(220, 38, 38, 0.28);
+  color: #FFFFFF;
+}
+
+@media (max-width: 640px) {
+  .yma-user-role {
+    display: none;
+  }
+  .yma-user-chip {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .yma-logout-btn {
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+}

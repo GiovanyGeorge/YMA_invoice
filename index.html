@@ -2500,15 +2500,14 @@
       </section>
 
       <!-- VIEW 4: PRODUCTS MANAGEMENT -->
-      <section id="view-products" class="view-section">
+      <section id="view-products" class="view-section" data-role-region="admin">
         <div class="section-header">
           <div>
             <h2 class="section-title">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>
-              <span>دليل الأصناف والأسعار الافتراضية</span>
+              <span>دليل الأصناف والأسعار</span>
             </h2>
-            <p class="section-subtitle">إدارة الأصناف. السعر المحفوظ حالياً هو سعر البيع.</p>
-            <p class="phase-note">سعر التكلفة وربح البند يُضافان لاحقاً على البند نفسه، من غير تخمين لتكلفة الفواتير القديمة.</p>
+            <p class="section-subtitle">إدارة الأصناف، سعر التكلفة، سعر البيع، وحالة التفعيل (متاح للمسؤول فقط).</p>
           </div>
 
           <button class="btn btn-orange" id="btn-open-add-product-modal">
@@ -2533,7 +2532,9 @@
                 <tr>
                   <th style="width: 50px;">#</th>
                   <th>اسم الصنف / الخدمة</th>
-                  <th style="width: 170px;">سعر الوحدة الافتراضي</th>
+                  <th style="width: 130px;">سعر التكلفة</th>
+                  <th style="width: 130px;">سعر البيع</th>
+                  <th style="width: 100px; text-align: center;">الحالة</th>
                   <th>الوصف والملاحظات</th>
                   <th style="width: 110px; text-align: center;">الإجراءات</th>
                 </tr>
@@ -2721,13 +2722,23 @@
             <label for="prod-form-name">اسم الصنف / المهمة (إلزامي)</label>
             <input type="text" id="prod-form-name" class="form-control" required placeholder="مثال: وحدة تحكم PLC، لوحة تشغيل 15 حصان...">
           </div>
-          <div class="form-group" style="margin-bottom: 14px;">
-            <label for="prod-form-price">سعر الوحدة الافتراضي (ج.م)</label>
-            <input type="number" id="prod-form-price" class="form-control" min="0" step="any" required placeholder="0.00">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+            <div class="form-group">
+              <label for="prod-form-cost">سعر التكلفة (ج.م) *</label>
+              <input type="number" id="prod-form-cost" class="form-control" min="0" step="any" required placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label for="prod-form-price">سعر البيع (ج.م) *</label>
+              <input type="number" id="prod-form-price" class="form-control" min="0" step="any" required placeholder="0.00">
+            </div>
           </div>
-          <div class="form-group">
+          <div class="form-group" style="margin-bottom: 14px;">
             <label for="prod-form-desc">الوصف والمواصفات (اختياري)</label>
             <textarea id="prod-form-desc" class="form-control" placeholder="المواصفات الفنية أو ماركة الصنف..."></textarea>
+          </div>
+          <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="prod-form-active" checked style="width:18px; height:18px; accent-color: var(--primary-orange);">
+            <label for="prod-form-active" style="margin:0; cursor:pointer;">صنف نشط (متاح للاختيار في الفواتير)</label>
           </div>
         </div>
         <div class="modal-footer">
@@ -2895,67 +2906,45 @@
       ];
 
       // -------------------------------------------------------------
-      // DATA STORE MANAGER
+      // DATA STORE MANAGER (Supabase-backed via window.__yma_data)
+      // Legacy localStorage keys are preserved untouched (not cleared).
       // -------------------------------------------------------------
       const Store = {
         getProducts() {
-          try {
-            const data = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-            return data ? JSON.parse(data) : DEFAULT_PRODUCTS;
-          } catch (e) {
-            return DEFAULT_PRODUCTS;
-          }
+          if (!window.__yma_data) return [];
+          const isAdmin = typeof window.__yma_isAdmin === 'function' && window.__yma_isAdmin();
+          return isAdmin ? window.__yma_data.getAdminProducts() : window.__yma_data.getCatalog();
         },
-        saveProducts(products) {
-          localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+        getCatalogProducts() {
+          if (!window.__yma_data) return [];
+          return window.__yma_data.getCatalog();
+        },
+        saveProducts() {
+          // Handled via async Supabase product service
         },
 
         getSites() {
-          try {
-            const data = localStorage.getItem(STORAGE_KEYS.SITES);
-            return data ? JSON.parse(data) : DEFAULT_SITES;
-          } catch (e) {
-            return DEFAULT_SITES;
-          }
+          return window.__yma_data ? window.__yma_data.getSites() : [];
         },
-        saveSites(sites) {
-          localStorage.setItem(STORAGE_KEYS.SITES, JSON.stringify(sites));
+        saveSites() {
+          // Handled via async Supabase sites service
         },
 
         getInvoices() {
-          try {
-            const data = localStorage.getItem(STORAGE_KEYS.INVOICES);
-            return data ? JSON.parse(data) : DEFAULT_INVOICES;
-          } catch (e) {
-            return DEFAULT_INVOICES;
-          }
+          if (!window.__yma_data) return [];
+          const isAdmin = typeof window.__yma_isAdmin === 'function' && window.__yma_isAdmin();
+          return isAdmin ? window.__yma_data.getInvoices() : [];
         },
-        saveInvoices(invoices) {
-          localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(invoices));
+        saveInvoices() {
+          // Handled via async Supabase invoices service
         },
 
         init() {
-          if (!localStorage.getItem(STORAGE_KEYS.PRODUCTS)) {
-            this.saveProducts(DEFAULT_PRODUCTS);
-          }
-          if (!localStorage.getItem(STORAGE_KEYS.SITES)) {
-            this.saveSites(DEFAULT_SITES);
-          }
-          if (!localStorage.getItem(STORAGE_KEYS.INVOICES)) {
-            this.saveInvoices(DEFAULT_INVOICES);
-          }
+          // Supabase data is loaded by auth-ui.js via refreshAll() before boot().
         },
 
-        resetAll(withDefaults = true) {
-          if (withDefaults) {
-            this.saveProducts(DEFAULT_PRODUCTS);
-            this.saveSites(DEFAULT_SITES);
-            this.saveInvoices(DEFAULT_INVOICES);
-          } else {
-            this.saveProducts([]);
-            this.saveSites([]);
-            this.saveInvoices([]);
-          }
+        resetAll() {
+          // Disabled in Supabase mode — no destructive resets.
         }
       };
 
@@ -2966,6 +2955,8 @@
         currentView: 'dashboard',
         editingInvoiceId: null,
         currentInvoiceItems: [],
+        selectedCatalogProduct: null,
+        isSavingInvoice: false,
         hasUnsavedChanges: false,
         activePreviewInvoice: null,
         previewZoom: 1.0,
@@ -2996,23 +2987,10 @@
       }
 
       function generateNextInvoiceNumber() {
-        const invoices = Store.getInvoices();
+        const cachedNext = window.__yma_data ? window.__yma_data.getNextInvoiceNumber() : '';
+        if (cachedNext) return cachedNext;
         const currentYear = new Date().getFullYear();
-        let maxSeq = 0;
-        const pattern = new RegExp(`^YMA-${currentYear}-(\\d+)$`);
-
-        invoices.forEach(inv => {
-          if (inv.invoiceNumber) {
-            const match = inv.invoiceNumber.match(pattern);
-            if (match) {
-              const seq = parseInt(match[1], 10);
-              if (seq > maxSeq) maxSeq = seq;
-            }
-          }
-        });
-
-        const nextSeq = maxSeq + 1;
-        return `YMA-${currentYear}-${String(nextSeq).padStart(4, '0')}`;
+        return `YMA-${currentYear}-0001`;
       }
 
       function showToast(message, type = 'info') {
@@ -3335,7 +3313,8 @@
         const siteDatalist = document.getElementById('saved-sites-datalist');
         siteDatalist.innerHTML = sites.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.clientName || '')}</option>`).join('');
 
-        const products = Store.getProducts();
+        // Always load active catalog items (no cost_price) for invoice creation
+        const products = Store.getCatalogProducts();
         const prodSelect = document.getElementById('item-select-catalog');
         prodSelect.innerHTML = `
           <option value="">-- اختيار صنف محفوظ من الدليل --</option>
@@ -3344,10 +3323,12 @@
       }
 
       function resetAddItemFields() {
+        State.selectedCatalogProduct = null;
         document.getElementById('item-select-catalog').value = '';
         document.getElementById('item-input-name').value = '';
         document.getElementById('item-input-qty').value = '1';
         document.getElementById('item-input-price').value = '';
+        document.getElementById('item-input-price').readOnly = false;
         updateItemPreviewTotal();
       }
 
@@ -3385,11 +3366,14 @@
           return;
         }
 
-        const total = qty * price;
+        const isCatalogMatch = State.selectedCatalogProduct && name === State.selectedCatalogProduct.name;
+        const unitPrice = isCatalogMatch ? State.selectedCatalogProduct.price : price;
+        const total = Math.round(qty * unitPrice * 100) / 100;
         State.currentInvoiceItems.push({
+          product_id: isCatalogMatch ? State.selectedCatalogProduct.id : null,
           name: name,
           qty: qty,
-          price: price,
+          price: unitPrice,
           total: total
         });
 
@@ -3452,15 +3436,21 @@
           return;
         }
 
-        tbody.innerHTML = State.currentInvoiceItems.map((item, index) => `
+        const isAdminEditing = Boolean(State.editingInvoiceId) && typeof window.__yma_isAdmin === 'function' && window.__yma_isAdmin();
+        tbody.innerHTML = State.currentInvoiceItems.map((item, index) => {
+          const isLockedCatalog = Boolean(item.product_id) && !isAdminEditing;
+          return `
           <tr>
             <td style="text-align: center; font-weight: 700; color: var(--primary-navy);">${index + 1}</td>
-            <td><strong>${escapeHtml(item.name)}</strong></td>
+            <td>
+              <strong>${escapeHtml(item.name)}</strong>
+              ${item.product_id ? '<span class="badge badge-navy" style="font-size:10px;margin-right:6px;">دليل</span>' : ''}
+            </td>
             <td style="text-align: center;">
               <input type="number" min="0.01" step="any" value="${item.qty}" class="form-control" style="height: 32px; width: 85px; text-align: center; padding: 2px 4px; display: inline-block;" onchange="app.updateItemQtyInline(${index}, this.value)">
             </td>
             <td style="text-align: center;">
-              <input type="number" min="0" step="any" value="${item.price}" class="form-control" style="height: 32px; width: 100px; text-align: center; padding: 2px 4px; display: inline-block;" onchange="app.updateItemPriceInline(${index}, this.value)">
+              <input type="number" min="0" step="any" value="${item.price}" ${isLockedCatalog ? 'readonly title="سعر الدليل يُعتمد من الخادم"' : ''} class="form-control" style="height: 32px; width: 100px; text-align: center; padding: 2px 4px; display: inline-block;${isLockedCatalog ? 'background:#F8FAFC;color:var(--text-muted);' : ''}" onchange="app.updateItemPriceInline(${index}, this.value)">
             </td>
             <td style="text-align: center; font-weight: 800; color: var(--primary-navy);">
               ${formatMoney(item.total)} ج.م
@@ -3471,7 +3461,8 @@
               </button>
             </td>
           </tr>
-        `).join('');
+        `;
+        }).join('');
       }
 
       function recalculateTotals() {
@@ -3517,7 +3508,9 @@
         return { subtotal, labor, grandTotal, taxEnabled, taxRate: 14, tax, preLabor };
       }
 
-      function saveCurrentInvoice() {
+      async function saveCurrentInvoice() {
+        if (State.isSavingInvoice) return null;
+
         const invNumInput = document.getElementById('inv-input-number');
         const dateInput = document.getElementById('inv-input-date');
         const siteInput = document.getElementById('inv-input-site');
@@ -3525,7 +3518,7 @@
         const notesInput = document.getElementById('inv-input-notes');
 
         const invoiceNumber = invNumInput.value.trim();
-        const date = dateInput.value.trim();
+        const date = dateInput.value.trim() || getTodayDateString();
         const siteName = siteInput.value.trim();
         const clientName = clientInput.value.trim();
         const notes = notesInput.value.trim();
@@ -3550,82 +3543,73 @@
         }
 
         const totals = recalculateTotals();
-        const invoices = Store.getInvoices();
+        const saveBtn = document.getElementById('btn-save-invoice');
+        const printBtn = document.getElementById('btn-print-invoice');
+        State.isSavingInvoice = true;
+        if (saveBtn) saveBtn.disabled = true;
+        if (printBtn) printBtn.disabled = true;
 
-        const duplicate = invoices.find(i => i.invoiceNumber === invoiceNumber && i.id !== State.editingInvoiceId);
-        if (duplicate) {
-          showToast(`رقم الفاتورة (${invoiceNumber}) مستخدم مسبقاً! يرجى اختيار رقم فريد.`, 'error');
-          return null;
-        }
-
-        let savedRecord = null;
-        if (State.editingInvoiceId) {
-          const idx = invoices.findIndex(i => i.id === State.editingInvoiceId);
-          if (idx !== -1) {
-            invoices[idx] = {
-              ...invoices[idx],
-              invoiceNumber: invoiceNumber,
-              date: date,
-              siteName: siteName,
+        try {
+          // Match or create site so customer_id & site_id are linked cleanly
+          const sites = Store.getSites();
+          let matchedSite = sites.find(s => s.name.trim() === siteName);
+          if (!matchedSite && window.__yma_data) {
+            matchedSite = await window.__yma_data.createSite({
+              name: siteName,
               clientName: clientName,
-              notes: notes,
-              approvalName: approvalName,
-              approvalFont: approvalFont,
-              showStamp: showStamp,
-              items: JSON.parse(JSON.stringify(State.currentInvoiceItems)),
-              subtotal: totals.subtotal,
-              labor: totals.labor,
-              grandTotal: totals.grandTotal,
-              taxEnabled: totals.taxEnabled,
-              taxRate: totals.taxRate,
-              tax: totals.tax,
-              preLabor: totals.preLabor,
-              updatedAt: Date.now()
-            };
-            savedRecord = invoices[idx];
+              phone: '',
+              notes: 'أضيف تلقائياً من الفاتورة'
+            });
           }
-        } else {
-          savedRecord = {
-            id: 'inv_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-            invoiceNumber: invoiceNumber,
-            date: date,
-            siteName: siteName,
-            clientName: clientName,
-            notes: notes,
-            approvalName: approvalName,
-            approvalFont: approvalFont,
-            showStamp: showStamp,
-            items: JSON.parse(JSON.stringify(State.currentInvoiceItems)),
-            subtotal: totals.subtotal,
+
+          const payload = {
+            invoiceNumber,
+            date,
+            customer_id: matchedSite?.customer_id || null,
+            site_id: matchedSite?.id || null,
+            siteName,
+            clientName,
+            notes,
+            approvalName,
+            approvalFont,
+            showStamp,
             labor: totals.labor,
-            grandTotal: totals.grandTotal,
             taxEnabled: totals.taxEnabled,
-            taxRate: totals.taxRate,
-            tax: totals.tax,
-            preLabor: totals.preLabor,
-            createdAt: Date.now()
+            items: State.currentInvoiceItems
           };
-          invoices.push(savedRecord);
+
+          let savedRecord = null;
+          if (State.editingInvoiceId) {
+            if (typeof window.__yma_isAdmin !== 'function' || !window.__yma_isAdmin()) {
+              showToast('تعديل الفواتير المحفوظة متاح للمسؤول فقط', 'error');
+              return null;
+            }
+            savedRecord = await window.__yma_data.updateInvoice(State.editingInvoiceId, payload);
+          } else {
+            savedRecord = await window.__yma_data.createInvoice(payload);
+          }
+
+          State.hasUnsavedChanges = false;
+          State.editingInvoiceId = savedRecord.id;
+          invNumInput.value = savedRecord.invoiceNumber;
+          State.currentInvoiceItems = JSON.parse(JSON.stringify(savedRecord.items || []));
+          renderInvoiceItemsTable();
+          recalculateTotals();
+          populateDatalists();
+          renderDashboard();
+          if (typeof window.__yma_isAdmin === 'function' && window.__yma_isAdmin()) {
+            renderInvoicesList();
+          }
+          showToast('تم حفظ الفاتورة بنجاح', 'success');
+          return savedRecord;
+        } catch (err) {
+          showToast(err.message || 'حدث خطأ أثناء حفظ الفاتورة', 'error');
+          return null;
+        } finally {
+          State.isSavingInvoice = false;
+          if (saveBtn) saveBtn.disabled = false;
+          if (printBtn) printBtn.disabled = false;
         }
-
-        Store.saveInvoices(invoices);
-        State.hasUnsavedChanges = false;
-        State.editingInvoiceId = savedRecord.id;
-
-        const sites = Store.getSites();
-        if (!sites.some(s => s.name.trim() === siteName)) {
-          sites.push({
-            id: 'site_' + Date.now(),
-            name: siteName,
-            clientName: clientName,
-            phone: '',
-            notes: 'أضيف تلقائياً من الفاتورة'
-          });
-          Store.saveSites(sites);
-        }
-
-        showToast('تم حفظ الفاتورة بنجاح', 'success');
-        return savedRecord;
       }
 
       function getApprovalFontStyle(fontKey) {
@@ -3982,38 +3966,28 @@
         }).join('');
       }
 
-      function toggleInvoiceStatus(id) {
-        const invoices = Store.getInvoices();
-        const idx = invoices.findIndex(i => i.id === id);
-        if (idx === -1) return;
-        const nextStatus = invoices[idx].status === 'cancelled' ? 'active' : 'cancelled';
-        invoices[idx] = { ...invoices[idx], status: nextStatus, updatedAt: Date.now() };
-        Store.saveInvoices(invoices);
-        renderInvoicesList();
-        renderDashboard();
-        if (State.currentView === 'reports') renderReports();
-        showToast(nextStatus === 'cancelled' ? 'تم إلغاء الفاتورة واستبعادها من الإجماليات' : 'تمت استعادة الفاتورة كسارية', 'info');
-      }
-
-      function deleteInvoice(id) {
+      async function toggleInvoiceStatus(id) {
         const invoices = Store.getInvoices();
         const inv = invoices.find(i => i.id === id);
         if (!inv) return;
+        const nextStatus = inv.status === 'cancelled' ? 'active' : 'cancelled';
+        try {
+          await window.__yma_data.setInvoiceStatus(id, nextStatus);
+          renderInvoicesList();
+          renderDashboard();
+          if (State.currentView === 'reports') renderReports();
+          showToast(nextStatus === 'cancelled' ? 'تم إلغاء الفاتورة واستبعادها من الإجماليات' : 'تمت استعادة الفاتورة كسارية', 'info');
+        } catch (err) {
+          showToast(err.message || 'تعذر تحديث حالة الفاتورة', 'error');
+        }
+      }
 
-        openConfirmModal('تأكيد حذف الفاتورة', `هل أنت متأكد من حذف الفاتورة رقم (${inv.invoiceNumber}) لموقع (${inv.siteName || ''})؟ لا يمكن التراجع عن هذا الإجراء.`)
-          .then(ok => {
-            if (ok) {
-              const updated = invoices.filter(i => i.id !== id);
-              Store.saveInvoices(updated);
-              showToast('تم حذف الفاتورة بنجاح', 'success');
-              renderInvoicesList();
-              renderDashboard();
-            }
-          });
+      function deleteInvoice(id) {
+        showToast('الحذف النهائي للفواتير غير مسموح. استخدم الإلغاء المؤقت من الأرشيف.', 'error');
       }
 
       // -------------------------------------------------------------
-      // PRODUCTS CATALOG LOGIC
+      // PRODUCTS CATALOG LOGIC (Admin only)
       // -------------------------------------------------------------
       function renderProductsList() {
         const products = Store.getProducts();
@@ -4027,7 +4001,7 @@
         if (filtered.length === 0) {
           tbody.innerHTML = `
             <tr>
-              <td colspan="5" style="text-align: center; padding: 24px; color: var(--text-muted);">
+              <td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">
                 لا توجد أصناف تطابق البحث.
               </td>
             </tr>
@@ -4035,24 +4009,34 @@
           return;
         }
 
-        tbody.innerHTML = filtered.map((p, index) => `
-          <tr>
+        tbody.innerHTML = filtered.map((p, index) => {
+          const isActive = p.is_active !== false;
+          const costDisplay = p.cost_price !== undefined && p.cost_price !== null ? `${formatMoney(p.cost_price)} ج.م` : '—';
+          return `
+          <tr style="${!isActive ? 'opacity: 0.6;' : ''}">
             <td style="color: var(--text-light); text-align: center;">${index + 1}</td>
             <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td style="color: var(--text-muted); font-weight: 700;">${costDisplay}</td>
             <td style="color: var(--primary-navy); font-weight: 800;">${formatMoney(p.price)} ج.م</td>
+            <td style="text-align: center;">
+              <span class="badge" style="${isActive ? 'background:var(--success-light);color:var(--success);' : 'background:var(--danger-light);color:var(--danger);'}">
+                ${isActive ? 'نشط' : 'معطّل'}
+              </span>
+            </td>
             <td style="color: var(--text-muted); font-size: 13px;">${escapeHtml(p.description || '—')}</td>
             <td style="text-align: center;">
               <div class="items-table-actions" style="justify-content: center;">
                 <button class="action-icon-btn" title="تعديل الصنف" onclick="app.openEditProductModal('${p.id}')">
                   <svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                 </button>
-                <button class="action-icon-btn btn-delete" title="حذف الصنف" onclick="app.deleteProduct('${p.id}')">
-                  <svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                <button class="action-icon-btn ${isActive ? 'btn-delete' : ''}" title="${isActive ? 'تعطيل الصنف' : 'تفعيل الصنف'}" onclick="app.deleteProduct('${p.id}')">
+                  <svg viewBox="0 0 24 24" width="16" height="16"><path d="${isActive ? 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z' : 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'}"/></svg>
                 </button>
               </div>
             </td>
           </tr>
-        `).join('');
+        `;
+        }).join('');
       }
 
       function openProductModal(prodId = null) {
@@ -4066,58 +4050,66 @@
             document.getElementById('modal-product-title').textContent = 'تعديل بيانات الصنف';
             document.getElementById('prod-form-id').value = p.id;
             document.getElementById('prod-form-name').value = p.name || '';
-            document.getElementById('prod-form-price').value = p.price || 0;
+            document.getElementById('prod-form-cost').value = p.cost_price ?? 0;
+            document.getElementById('prod-form-price').value = p.price ?? 0;
             document.getElementById('prod-form-desc').value = p.description || '';
+            document.getElementById('prod-form-active').checked = p.is_active !== false;
           }
         } else {
           document.getElementById('modal-product-title').textContent = 'إضافة صنف جديد لدليل الأصناف';
           document.getElementById('prod-form-id').value = '';
+          document.getElementById('prod-form-cost').value = '';
+          document.getElementById('prod-form-active').checked = true;
         }
 
         document.getElementById('modal-product').classList.add('active');
         document.getElementById('prod-form-name').focus();
       }
 
-      function handleSaveProduct(e) {
+      async function handleSaveProduct(e) {
         e.preventDefault();
         const id = document.getElementById('prod-form-id').value;
         const name = document.getElementById('prod-form-name').value.trim();
+        const costPrice = parseFloat(document.getElementById('prod-form-cost').value);
         const price = parseFloat(document.getElementById('prod-form-price').value);
         const description = document.getElementById('prod-form-desc').value.trim();
+        const isActive = document.getElementById('prod-form-active').checked;
 
         if (!name) {
           showToast('اسم الصنف إلزامي', 'error');
           return;
         }
 
-        if (isNaN(price) || price < 0) {
-          showToast('من فضلك أدخل سعر صحيح', 'error');
+        if (isNaN(costPrice) || costPrice < 0) {
+          showToast('من فضلك أدخل سعر تكلفة صحيح', 'error');
           return;
         }
 
-        const products = Store.getProducts();
-        if (id) {
-          const idx = products.findIndex(p => p.id === id);
-          if (idx !== -1) {
-            products[idx].name = name;
-            products[idx].price = price;
-            products[idx].description = description;
-            showToast('تم تعديل الصنف بنجاح', 'success');
-          }
-        } else {
-          products.push({
-            id: 'prod_' + Date.now(),
-            name: name,
-            price: price,
-            description: description
-          });
-          showToast('تمت إضافة الصنف بنجاح', 'success');
+        if (isNaN(price) || price < 0) {
+          showToast('من فضلك أدخل سعر بيع صحيح', 'error');
+          return;
         }
 
-        Store.saveProducts(products);
-        document.getElementById('modal-product').classList.remove('active');
-        renderProductsList();
-        populateDatalists();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+
+        try {
+          const payload = { name, cost_price: costPrice, selling_price: price, description, is_active: isActive };
+          if (id) {
+            await window.__yma_data.updateProduct(id, payload);
+            showToast('تم تعديل الصنف بنجاح', 'success');
+          } else {
+            await window.__yma_data.createProduct(payload);
+            showToast('تمت إضافة الصنف بنجاح', 'success');
+          }
+          document.getElementById('modal-product').classList.remove('active');
+          renderProductsList();
+          populateDatalists();
+        } catch (err) {
+          showToast(err.message || 'تعذر حفظ الصنف', 'error');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       }
 
       function deleteProduct(id) {
@@ -4125,16 +4117,23 @@
         const p = products.find(x => x.id === id);
         if (!p) return;
 
-        openConfirmModal('تأكيد حذف الصنف', `هل ترغب في حذف الصنف "${p.name}"؟ ملاحظة: حذف الصنف لن يؤثر على أي فواتير سابقة استخدمت هذا الصنف.`)
-          .then(ok => {
-            if (ok) {
-              const updated = products.filter(x => x.id !== id);
-              Store.saveProducts(updated);
-              showToast('تم حذف الصنف من الدليل', 'success');
-              renderProductsList();
-              populateDatalists();
-            }
-          });
+        const nextActive = p.is_active === false;
+        const title = nextActive ? 'تأكيد تفعيل الصنف' : 'تأكيد تعطيل الصنف';
+        const msg = nextActive
+          ? `هل ترغب في إعادة تفعيل الصنف "${p.name}"؟`
+          : `هل ترغب في تعطيل الصنف "${p.name}"؟ لن يظهر الصنف في الفواتير الجديدة مع الحفاظ على سجل الفواتير السابقة.`;
+
+        openConfirmModal(title, msg).then(async ok => {
+          if (!ok) return;
+          try {
+            await window.__yma_data.setProductActive(id, nextActive);
+            showToast(nextActive ? 'تم تفعيل الصنف' : 'تم تعطيل الصنف', 'success');
+            renderProductsList();
+            populateDatalists();
+          } catch (err) {
+            showToast(err.message || 'تعذر تحديث حالة الصنف', 'error');
+          }
+        });
       }
 
       // -------------------------------------------------------------
@@ -4331,7 +4330,7 @@
         document.getElementById('site-form-name').focus();
       }
 
-      function handleSaveSite(e) {
+      async function handleSaveSite(e) {
         e.preventDefault();
         const id = document.getElementById('site-form-id').value;
         const name = document.getElementById('site-form-name').value.trim();
@@ -4344,28 +4343,27 @@
           return;
         }
 
-        const sites = Store.getSites();
-        if (id) {
-          const idx = sites.findIndex(s => s.id === id);
-          if (idx !== -1) {
-            sites[idx] = { ...sites[idx], name, clientName, phone, notes };
-            showToast('تم تعديل الموقع بنجاح', 'success');
-          }
-        } else {
-          sites.push({
-            id: 'site_' + Date.now(),
-            name,
-            clientName,
-            phone,
-            notes
-          });
-          showToast('تمت إضافة الموقع بنجاح', 'success');
-        }
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
 
-        Store.saveSites(sites);
-        document.getElementById('modal-site').classList.remove('active');
-        renderSitesList();
-        populateDatalists();
+        try {
+          if (id) {
+            await window.__yma_data.updateSite(id, { name, clientName, phone, notes });
+            showToast('تم تعديل الموقع بنجاح', 'success');
+          } else {
+            await window.__yma_data.createSite({ name, clientName, phone, notes });
+            showToast('تمت إضافة الموقع بنجاح', 'success');
+          }
+
+          document.getElementById('modal-site').classList.remove('active');
+          renderSitesList();
+          renderDashboard();
+          populateDatalists();
+        } catch (err) {
+          showToast(err.message || 'تعذر حفظ الموقع', 'error');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       }
 
       function deleteSite(id) {
@@ -4374,13 +4372,17 @@
         if (!s) return;
 
         openConfirmModal('تأكيد حذف الموقع', `هل ترغب في حذف الموقع "${s.name}" من الدليل؟`)
-          .then(ok => {
+          .then(async ok => {
             if (ok) {
-              const updated = sites.filter(x => x.id !== id);
-              Store.saveSites(updated);
-              showToast('تم حذف الموقع بنجاح', 'success');
-              renderSitesList();
-              populateDatalists();
+              try {
+                await window.__yma_data.deleteSite(id);
+                showToast('تم حذف الموقع بنجاح', 'success');
+                renderSitesList();
+                renderDashboard();
+                populateDatalists();
+              } catch (err) {
+                showToast(err.message || 'تعذر حذف الموقع', 'error');
+              }
             }
           });
       }
@@ -4574,14 +4576,36 @@
 
         document.getElementById('item-select-catalog').addEventListener('change', function () {
           const prodId = this.value;
+          const priceEl = document.getElementById('item-input-price');
           if (prodId) {
-            const products = Store.getProducts();
+            const products = Store.getCatalogProducts();
             const p = products.find(x => x.id === prodId);
             if (p) {
+              State.selectedCatalogProduct = p;
               document.getElementById('item-input-name').value = p.name;
-              document.getElementById('item-input-price').value = p.price;
+              priceEl.value = p.price;
+              priceEl.readOnly = true;
               updateItemPreviewTotal();
             }
+          } else {
+            State.selectedCatalogProduct = null;
+            priceEl.readOnly = false;
+          }
+        });
+
+        document.getElementById('item-input-name').addEventListener('input', function () {
+          if (State.selectedCatalogProduct && this.value.trim() !== State.selectedCatalogProduct.name) {
+            State.selectedCatalogProduct = null;
+            document.getElementById('item-select-catalog').value = '';
+            document.getElementById('item-input-price').readOnly = false;
+          }
+        });
+
+        document.getElementById('inv-input-site').addEventListener('input', function () {
+          const val = this.value.trim();
+          const matched = Store.getSites().find(s => s.name.trim() === val);
+          if (matched && matched.clientName && !document.getElementById('inv-input-client').value.trim()) {
+            document.getElementById('inv-input-client').value = matched.clientName;
           }
         });
 
@@ -4619,8 +4643,8 @@
           recalculateTotals();
         });
 
-        document.getElementById('btn-save-invoice').addEventListener('click', () => {
-          saveCurrentInvoice();
+        document.getElementById('btn-save-invoice').addEventListener('click', async () => {
+          await saveCurrentInvoice();
         });
 
         document.getElementById('btn-preview-invoice').addEventListener('click', () => {
@@ -4662,8 +4686,8 @@
           openInvoicePreview(tempInvoice);
         });
 
-        document.getElementById('btn-print-invoice').addEventListener('click', () => {
-          let saved = saveCurrentInvoice();
+        document.getElementById('btn-print-invoice').addEventListener('click', async () => {
+          const saved = await saveCurrentInvoice();
           if (saved) {
             triggerPrint(saved);
           }

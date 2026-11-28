@@ -574,7 +574,7 @@ BEGIN
       INSERT INTO public.invoice_sequences (year, last_seq)
       VALUES (v_year, v_seq)
       ON CONFLICT (year) DO UPDATE
-        SET last_seq = pg_catalog.greatest(public.invoice_sequences.last_seq, EXCLUDED.last_seq);
+        SET last_seq = GREATEST(public.invoice_sequences.last_seq, EXCLUDED.last_seq);
     END IF;
   END IF;
 

@@ -1583,18 +1583,47 @@
       .invoice-sheet-wrapper {
         box-shadow: none !important;
         width: 210mm !important;
-        height: 296.5mm !important;
-        min-height: 296.5mm !important;
-        max-height: 296.5mm !important;
+        height: 280mm !important;
+        min-height: 280mm !important;
+        max-height: 280mm !important;
+        padding: 8mm 12mm 13mm 12mm !important;
         zoom: 1 !important;
         transform: none !important;
+        break-after: page !important;
         page-break-after: always !important;
+        break-inside: avoid !important;
         page-break-inside: avoid !important;
         margin: 0 !important;
       }
 
       .invoice-sheet-wrapper:last-child {
+        break-after: auto !important;
         page-break-after: auto !important;
+      }
+
+      .inv-title-container {
+        margin: 2px 0 14px !important;
+      }
+
+      .inv-meta-grid {
+        margin-bottom: 10px !important;
+      }
+
+      .inv-table-wrapper {
+        margin-bottom: 6px !important;
+      }
+
+      .inv-table th {
+        height: 30px !important;
+        padding: 4px !important;
+      }
+
+      .inv-table td {
+        height: 29px !important;
+      }
+
+      .inv-bottom-section {
+        margin-top: 4px !important;
       }
     }
 

@@ -12,6 +12,7 @@
 import * as ProductsSvc from './services/products.service.js';
 import * as SitesSvc from './services/sites.service.js';
 import * as InvoicesSvc from './services/invoices.service.js';
+import * as ReportsSvc from './services/reports.service.js';
 import { getCurrentRole } from './auth-ui.js';
 
 const _cache = {
@@ -169,6 +170,10 @@ export const dataBridge = {
       _cache.invoices = await InvoicesSvc.fetchAdminInvoices();
     }
     return res;
+  },
+
+  async fetchFinancialReport(filters) {
+    return await ReportsSvc.fetchFinancialReport(filters);
   }
 };
 

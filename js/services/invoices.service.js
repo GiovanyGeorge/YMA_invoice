@@ -36,15 +36,10 @@ export function buildInvoiceRpcPayload(input) {
     }
     if (item.product_id) {
       base.product_id = item.product_id;
-      // Preserve explicit admin price overrides only when editing an existing item
-      if (base.id && item.price !== undefined) {
-        base.selling_price_snapshot = Number(item.price);
-      }
-      if (base.id && item.name) {
-        base.product_name_snapshot = String(item.name).trim();
-      }
+      base.price_mode = item.priceMode === 'cost' ? 'cost' : 'selling';
     } else {
       base.product_id = null;
+      base.price_mode = 'selling';
       base.product_name_snapshot = String(item.name ?? item.product_name_snapshot ?? '').trim();
       base.selling_price_snapshot = Number(item.price ?? item.selling_price_snapshot ?? 0);
     }
@@ -61,6 +56,7 @@ export function buildInvoiceRpcPayload(input) {
     approval_name: String(input.approvalName || '').trim(),
     approval_font: input.approvalFont || 'ruqaa',
     show_stamp: input.showStamp !== false,
+    labor_type: input.laborType || null,
     labor: Number(input.labor || 0),
     tax_enabled: Boolean(input.taxEnabled),
     items
@@ -86,6 +82,7 @@ export function normalizeInvoiceRecord(row) {
       product_id: it.product_id || null,
       name: it.product_name_snapshot,
       qty: Number(it.quantity),
+      priceMode: it.price_mode === 'cost' ? 'cost' : 'selling',
       price: Number(it.selling_price_snapshot),
       total: Number(it.line_total)
     }));
@@ -104,6 +101,7 @@ export function normalizeInvoiceRecord(row) {
     showStamp: row.show_stamp !== false,
     items,
     subtotal: Number(row.subtotal),
+    laborType: row.labor_type || null,
     labor: Number(row.labor || 0),
     taxEnabled: Boolean(row.tax_enabled),
     taxRate: Number(row.tax_rate || 14),
@@ -171,11 +169,11 @@ export async function fetchAdminInvoices() {
       id, invoice_number, invoice_date, customer_id, site_id,
       site_name_snapshot, client_name_snapshot, notes,
       approval_name, approval_font, show_stamp,
-      subtotal, labor, tax_enabled, tax_rate, tax, pre_labor, grand_total,
+      subtotal, labor_type, labor, tax_enabled, tax_rate, tax, pre_labor, grand_total,
       status, created_at, updated_at,
       invoice_items (
         id, product_id, sort_order, product_name_snapshot,
-        quantity, selling_price_snapshot, line_total
+        quantity, price_mode, selling_price_snapshot, line_total
       )
     `)
     .order('created_at', { ascending: false });

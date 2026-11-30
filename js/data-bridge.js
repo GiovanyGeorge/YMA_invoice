@@ -13,15 +13,18 @@ import * as ProductsSvc from './services/products.service.js';
 import * as SitesSvc from './services/sites.service.js';
 import * as InvoicesSvc from './services/invoices.service.js';
 import * as ReportsSvc from './services/reports.service.js';
+import * as SettingsSvc from './services/settings.service.js';
 import { getSupabase } from './services/supabase.js';
 import { getCurrentRole } from './auth-ui.js';
 
 const _cache = {
   catalog: [],
   adminProducts: [],
+  categories: [],
   sites: [],
   customers: [],
   invoices: [],
+  laborSettings: { labor_cairo_default: 0, labor_outside_cairo_default: 0 },
   nextInvoiceNumber: '',
   loading: false,
   lastError: null
@@ -42,6 +45,8 @@ export async function refreshAll(role = getCurrentRole()) {
     try {
       const tasks = [
         ProductsSvc.fetchCatalog().then(rows => { _cache.catalog = rows; }),
+        ProductsSvc.fetchCategories().then(rows => { _cache.categories = rows; }).catch(() => { _cache.categories = []; }),
+        SettingsSvc.fetchLaborSettings().then(s => { _cache.laborSettings = s; }).catch(() => { _cache.laborSettings = { labor_cairo_default: 0, labor_outside_cairo_default: 0 }; }),
         SitesSvc.fetchSites().then(rows => { _cache.sites = rows; }),
         SitesSvc.fetchCustomers().then(rows => { _cache.customers = rows; }),
         InvoicesSvc.peekNextInvoiceNumber().then(num => { _cache.nextInvoiceNumber = num; })
@@ -74,9 +79,11 @@ export async function refreshAll(role = getCurrentRole()) {
 export function clearCache() {
   _cache.catalog = [];
   _cache.adminProducts = [];
+  _cache.categories = [];
   _cache.sites = [];
   _cache.customers = [];
   _cache.invoices = [];
+  _cache.laborSettings = { labor_cairo_default: 0, labor_outside_cairo_default: 0 };
   _cache.nextInvoiceNumber = '';
   _cache.lastError = null;
 }
@@ -88,9 +95,11 @@ export const dataBridge = {
   // Synchronous cache readers (for existing synchronous renderers)
   getCatalog: () => _cache.catalog,
   getAdminProducts: () => _cache.adminProducts,
+  getCategories: () => _cache.categories,
   getSites: () => _cache.sites,
   getCustomers: () => _cache.customers,
   getInvoices: () => _cache.invoices,
+  getLaborSettings: () => _cache.laborSettings,
   getNextInvoiceNumber: () => _cache.nextInvoiceNumber,
   isLoading: () => _cache.loading,
   getLastError: () => _cache.lastError,
@@ -120,6 +129,39 @@ export const dataBridge = {
       ProductsSvc.fetchAdminProducts().then(r => { _cache.adminProducts = r; }),
       ProductsSvc.fetchCatalog().then(r => { _cache.catalog = r; })
     ]);
+    return res;
+  },
+
+  async createCategory(payload) {
+    const res = await ProductsSvc.createCategory(payload);
+    _cache.categories = await ProductsSvc.fetchCategories();
+    return res;
+  },
+
+  async updateCategory(id, payload) {
+    const res = await ProductsSvc.updateCategory(id, payload);
+    await Promise.all([
+      ProductsSvc.fetchCategories().then(r => { _cache.categories = r; }),
+      ProductsSvc.fetchCatalog().then(r => { _cache.catalog = r; }),
+      getCurrentRole() === 'admin'
+        ? ProductsSvc.fetchAdminProducts().then(r => { _cache.adminProducts = r; })
+        : Promise.resolve()
+    ]);
+    return res;
+  },
+
+  async setCategoryActive(id, isActive) {
+    const res = await ProductsSvc.setCategoryActive(id, isActive);
+    await Promise.all([
+      ProductsSvc.fetchCategories().then(r => { _cache.categories = r; }),
+      ProductsSvc.fetchCatalog().then(r => { _cache.catalog = r; })
+    ]);
+    return res;
+  },
+
+  async updateLaborSettings(payload) {
+    const res = await SettingsSvc.updateLaborSettings(payload);
+    _cache.laborSettings = res;
     return res;
   },
 

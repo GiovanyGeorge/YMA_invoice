@@ -14,13 +14,14 @@ BEGIN
   END IF;
 
   -- Delete in foreign-key-safe order (ON DELETE RESTRICT on invoice_items & audit_log)
-  DELETE FROM public.invoice_audit_log;
-  DELETE FROM public.invoice_items;
-  DELETE FROM public.invoices;
-  DELETE FROM public.invoice_counters;
-  DELETE FROM public.sites;
-  DELETE FROM public.customers;
-  DELETE FROM public.products;
+  -- WHERE true satisfies Supabase pg-safeupdate requirement
+  DELETE FROM public.invoice_audit_log WHERE true;
+  DELETE FROM public.invoice_items WHERE true;
+  DELETE FROM public.invoices WHERE true;
+  DELETE FROM public.invoice_sequences WHERE true;
+  DELETE FROM public.sites WHERE true;
+  DELETE FROM public.customers WHERE true;
+  DELETE FROM public.products WHERE true;
 
   RETURN jsonb_build_object('success', true);
 END;
